@@ -1,0 +1,43 @@
+# Kernel hooks consumed by the node agent's Tetragon collector
+# (mdcsec/agent/collectors/tetragon.py: FILE_HOOKS, CONNECT_HOOKS).
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: mdcsec-runtime
+spec:
+  kprobes:
+    - call: "security_file_permission"      # writes to sensitive files / host-escape paths
+      syscall: false
+      args:
+        - {index: 0, type: "file"}
+        - {index: 1, type: "int"}
+      selectors:
+        - matchArgs:
+            - index: 0
+              operator: "Prefix"
+              values:
+                - "/etc/"
+                - "/root/.ssh/"
+                - "/var/run/secrets/"
+                - "/proc/sys/kernel/"
+                - "/sys/kernel/"
+                - "/sys/fs/cgroup/"
+    - call: "security_file_open"            # accelerator devices and runtime sockets
+      syscall: false
+      args:
+        - {index: 0, type: "file"}
+      selectors:
+        - matchArgs:
+            - index: 0
+              operator: "Prefix"
+              values:
+                - "/dev/nvidia"
+                - "/dev/dri/"
+                - "/dev/npu"
+                - "/var/run/docker.sock"
+                - "/run/containerd/containerd.sock"
+                - "/var/run/crio/crio.sock"
+    - call: "tcp_connect"                   # egress and internal scanning
+      syscall: false
+      args:
+        - {index: 0, type: "sock"}

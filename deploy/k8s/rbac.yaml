@@ -1,0 +1,73 @@
+# Node agent: read pods/events on its node; label (quarantine) and delete pods only when
+# enforcement is switched on (agent.dry_run=false).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: mdcsec-node-agent
+  namespace: mdcsec-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: mdcsec-node-agent
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["events"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: mdcsec-node-agent
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: mdcsec-node-agent
+subjects:
+  - kind: ServiceAccount
+    name: mdcsec-node-agent
+    namespace: mdcsec-system
+---
+# Cluster controller: applies verified policy bundles (Kyverno, Gatekeeper, NetworkPolicy).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: mdcsec-controller
+  namespace: mdcsec-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: mdcsec-controller
+rules:
+  - apiGroups: ["kyverno.io"]
+    resources: ["clusterpolicies"]
+    verbs: ["get", "list", "create", "update", "patch"]
+  - apiGroups: ["templates.gatekeeper.sh"]
+    resources: ["constrainttemplates"]
+    verbs: ["get", "list", "create", "update", "patch"]
+  - apiGroups: ["constraints.gatekeeper.sh"]
+    resources: ["*"]
+    verbs: ["get", "list", "create", "update", "patch"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["networkpolicies"]
+    verbs: ["get", "list", "create", "update", "patch"]
+  - apiGroups: [""]
+    resources: ["events", "pods"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: mdcsec-controller
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: mdcsec-controller
+subjects:
+  - kind: ServiceAccount
+    name: mdcsec-controller
+    namespace: mdcsec-system

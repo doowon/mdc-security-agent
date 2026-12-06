@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: mdcsec-system
+  labels:
+    app.kubernetes.io/part-of: mdc-security-agent
+    pod-security.kubernetes.io/enforce: privileged  # the node agent reads host /proc

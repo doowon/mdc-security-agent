@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: mdcsec-node-agent
+  namespace: mdcsec-system
+  labels: {app.kubernetes.io/name: mdcsec-node-agent}
+spec:
+  selector:
+    matchLabels: {app.kubernetes.io/name: mdcsec-node-agent}
+  updateStrategy:
+    rollingUpdate: {maxUnavailable: 10%}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: mdcsec-node-agent}
+    spec:
+      serviceAccountName: mdcsec-node-agent
+      hostPID: true                      # see every container's processes
+      priorityClassName: system-node-critical
+      tolerations:
+        - operator: Exists               # run on GPU/NPU nodes with taints as well
+      containers:
+        - name: agent
+          image: mdcsec:0.2.0
+          args: ["agent", "run", "--config", "/etc/mdcsec/config.yaml"]
+          env:
+            - name: NODE_NAME
+              valueFrom: {fieldRef: {fieldPath: spec.nodeName}}
+            - name: MDCSEC_RESOURCE__NODE_ID
+              value: $(NODE_NAME)
+            - name: MDCSEC_AGENT__ID
+              value: mdc-a.cluster-1.$(NODE_NAME)
+          securityContext:
+            runAsUser: 0                 # /proc/<pid>/exe of other users needs root + SYS_PTRACE
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+              add: ["SYS_PTRACE", "DAC_READ_SEARCH"]
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}
+            limits: {cpu: 500m, memory: 384Mi}
+          volumeMounts:
+            - {name: config, mountPath: /etc/mdcsec/config.yaml, subPath: config.yaml, readOnly: true}
+            - {name: tls, mountPath: /etc/mdcsec/tls, readOnly: true}
+            - {name: proc, mountPath: /host/proc, readOnly: true}
+            - {name: tetragon, mountPath: /var/run/cilium/tetragon, readOnly: true}
+            - {name: state, mountPath: /var/lib/mdcsec}
+      volumes:
+        - name: config
+          configMap: {name: mdcsec-config}
+        - name: tls
+          secret: {secretName: mdcsec-node-agent-tls}
+        - name: proc
+          hostPath: {path: /proc, type: Directory}
+        - name: tetragon
+          hostPath: {path: /var/run/cilium/tetragon, type: DirectoryOrCreate}
+        - name: state
+          hostPath: {path: /var/lib/mdcsec, type: DirectoryOrCreate}  # outbox survives agent restarts

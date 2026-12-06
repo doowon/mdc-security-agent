@@ -1,0 +1,73 @@
+# Central Security Manager (deploy once, in the management MDC).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mdcsec-manager-state
+  namespace: mdcsec-system
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests: {storage: 50Gi}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mdcsec-manager
+  namespace: mdcsec-system
+  labels: {app.kubernetes.io/name: mdcsec-manager}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app.kubernetes.io/name: mdcsec-manager}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: mdcsec-manager}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: manager
+          image: mdcsec:0.2.0
+          args: ["manager", "serve", "--config", "/etc/mdcsec/config.yaml", "--port", "8443", "--grpc-port", "9444"]
+          ports:
+            - {name: https, containerPort: 8443}
+            - {name: grpc, containerPort: 9444}
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: {drop: ["ALL"]}
+          resources:
+            requests: {cpu: 200m, memory: 512Mi}
+            limits: {cpu: "4", memory: 4Gi}
+          volumeMounts:
+            - {name: config, mountPath: /etc/mdcsec/config.yaml, subPath: config.yaml, readOnly: true}
+            - {name: tls, mountPath: /etc/mdcsec/tls, readOnly: true}
+            - {name: gate-keys, mountPath: /etc/mdcsec/gate-keys, readOnly: true}
+            - {name: keys, mountPath: /etc/mdcsec/keys, readOnly: true}
+            - {name: state, mountPath: /var/lib/mdcsec}
+      volumes:
+        - name: config
+          configMap: {name: mdcsec-config}
+        - name: tls
+          secret: {secretName: mdcsec-manager-tls}
+        - name: gate-keys
+          secret: {secretName: mdcsec-gate-pubkeys}     # <mdc>.pub.pem for every MDC gate
+        - name: keys
+          secret: {secretName: mdcsec-policy-pubkey}
+        - name: state
+          persistentVolumeClaim: {claimName: mdcsec-manager-state}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mdcsec-manager
+  namespace: mdcsec-system
+spec:
+  selector: {app.kubernetes.io/name: mdcsec-manager}
+  ports:
+    - {name: https, port: 8443, targetPort: https}
+    - {name: grpc, port: 9444, targetPort: grpc}

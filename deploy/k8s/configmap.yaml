@@ -1,0 +1,42 @@
+# Shared configuration; per-node values come from MDCSEC_* environment variables.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mdcsec-config
+  namespace: mdcsec-system
+data:
+  config.yaml: |
+    resource:
+      mdc_id: mdc-a            # set per MDC
+      cluster_id: cluster-1    # set per cluster
+    agent:
+      controller_url: https://mdcsec-controller.mdcsec-system:9443
+      buffer_path: /var/lib/mdcsec/agent-outbox.db
+      collectors: [procfs, tetragon, k8s_events]
+      paths:
+        proc: /host/proc
+        tetragon: /var/run/cilium/tetragon/tetragon.log
+      dry_run: true            # switch to false only after reviewing detections in your environment
+    controller:
+      listen: 0.0.0.0:9443
+      buffer_path: /var/lib/mdcsec/outbox.db
+      policy_dir: /var/lib/mdcsec/policy
+      policy_public_key: /etc/mdcsec/keys/policy.pub.pem
+      periodic_scan_interval_s: 21600
+      registry:
+        url: null              # e.g. https://registry.mdc-a.local
+        repositories: []
+    manager:
+      url: https://mdcsec-manager.mdcsec-system:8443
+      db_path: /var/lib/mdcsec/manager.db
+      gate_trust_dir: /etc/mdcsec/gate-keys
+      policy_public_key: /etc/mdcsec/keys/policy.pub.pem
+      sink:
+        type: ndjson
+        path: /var/lib/mdcsec/events.ndjson
+    tls:
+      ca: /etc/mdcsec/tls/ca.crt
+      cert: /etc/mdcsec/tls/tls.crt
+      key: /etc/mdcsec/tls/tls.key
+    dataset:
+      db_path: /var/lib/mdcsec/vulndb.sqlite
