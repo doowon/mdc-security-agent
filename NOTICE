@@ -1,0 +1,20 @@
+mdc-security-agent
+Copyright 2025-2026 University of Tennessee, Knoxville
+
+This product was developed as part of the research project
+"세부2: 마이크로 데이터센터 연동 스케일아웃 클라우드 개발"
+(Sub-project 2: Development of a scale-out cloud interconnecting micro data centers),
+led by the Korea Electronics Technology Institute (KETI).
+
+Acknowledgement:
+  This work was supported by Institute of Information & communications Technology
+  Planning & Evaluation (IITP) grant funded by the Korea government (MSIT)
+  (No. <과제번호 / grant number>).
+
+Third-party references:
+  - The container-attack taxonomy and seed CVE list in src/mdcsec/dataset/data/
+    follow Q. Zeng, M. Kavousi, Y. Luo, L. Jin, Y. Chen, "Full-stack vulnerability
+    analysis of the cloud-native platform", Computers & Security 129 (2023).
+  - Vulnerability records are retrieved from the NIST National Vulnerability
+    Database (NVD) CVE API 2.0. This product uses the NVD API but is not endorsed
+    or certified by the NVD.

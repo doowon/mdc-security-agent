@@ -1,0 +1,63 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mdc-security-agent"
+version = "0.2.0"
+description = "Security agent framework for scale-out clouds built from interconnected micro data centers (MDC): container image credential/vulnerability checks, migration security gate, agent log API, policy bundles, service-identity routing and IPSec tunnel configuration."
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.10"
+authors = [{ name = "University of Tennessee, Knoxville (UTK) — MDC security team" }]
+keywords = ["kubernetes", "container-security", "micro-data-center", "secret-scanning", "sbom", "ipsec", "ebpf"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: Apache Software License",
+  "Operating System :: POSIX :: Linux",
+  "Topic :: Security",
+  "Topic :: System :: Distributed Computing",
+]
+dependencies = [
+  "cryptography>=42",
+  "httpx>=0.25",
+  "pydantic>=2.5",
+  "PyYAML>=6.0",
+]
+
+[project.optional-dependencies]
+server = ["fastapi>=0.110", "uvicorn>=0.27"]
+# generated stubs in src/mdcsec/proto were produced with grpcio-tools 1.86 / protobuf 7.35 (`make proto`)
+grpc = ["grpcio>=1.86", "protobuf>=7.35"]
+kafka = ["kafka-python>=2.0"]
+dev = [
+  "pytest>=7", "pytest-cov>=4", "ruff>=0.4", "fastapi>=0.110", "uvicorn>=0.27",
+  "grpcio>=1.86", "grpcio-tools>=1.86", "protobuf>=7.35",
+]
+
+[project.scripts]
+mdcsec = "mdcsec.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+mdcsec = ["dataset/data/*.json", "proto/*.proto"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+extend-exclude = ["src/mdcsec/proto/*_pb2*.py"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501", "B008"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["mdcsec"]
+known-local-folder = ["conftest"]
