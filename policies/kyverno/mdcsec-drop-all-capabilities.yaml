@@ -1,0 +1,38 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: mdcsec-drop-all-capabilities
+  annotations:
+    policies.kyverno.io/title: Require dropping all capabilities
+    policies.kyverno.io/category: mdcsec AI container security
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/description: Every container must drop ALL Linux capabilities.
+spec:
+  validationFailureAction: Enforce
+  background: true
+  rules:
+  - name: drop-all
+    match:
+      any:
+      - resources:
+          kinds:
+          - Pod
+          selector:
+            matchExpressions:
+            - key: mdcsec.io/profile
+              operator: In
+              values:
+              - training
+              - inference
+              - preprocess
+    validate:
+      message: containers must drop ALL capabilities
+      foreach:
+      - list: request.object.spec.containers[]
+        deny:
+          conditions:
+            all:
+            - key: ALL
+              operator: AnyNotIn
+              value: '{{ element.securityContext.capabilities.drop[].to_upper(@) ||
+                `[]` }}'

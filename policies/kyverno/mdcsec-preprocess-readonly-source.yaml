@@ -1,0 +1,39 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: mdcsec-preprocess-readonly-source
+  annotations:
+    policies.kyverno.io/title: Preprocessing mounts source data read-only
+    policies.kyverno.io/category: mdcsec AI container security
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/description: Volumes named source-data* must be mounted read-only
+      in preprocessing pods.
+spec:
+  validationFailureAction: Enforce
+  background: true
+  rules:
+  - name: readonly-source-data
+    match:
+      any:
+      - resources:
+          kinds:
+          - Pod
+          selector:
+            matchExpressions:
+            - key: mdcsec.io/profile
+              operator: In
+              values:
+              - preprocess
+    validate:
+      message: source-data volumes must be mounted readOnly
+      foreach:
+      - list: request.object.spec.containers[].volumeMounts[]
+        deny:
+          conditions:
+            all:
+            - key: '{{ starts_with(element.name, ''source-data'') }}'
+              operator: Equals
+              value: true
+            - key: '{{ element.readOnly || `false` }}'
+              operator: Equals
+              value: false

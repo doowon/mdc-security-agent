@@ -1,0 +1,38 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: mdcsec-disallow-privileged
+  annotations:
+    policies.kyverno.io/title: Disallow privileged AI containers
+    policies.kyverno.io/category: mdcsec AI container security
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/description: Privileged mode removes container isolation;
+      accelerators are exposed via device plugins instead.
+spec:
+  validationFailureAction: Enforce
+  background: true
+  rules:
+  - name: no-privileged
+    match:
+      any:
+      - resources:
+          kinds:
+          - Pod
+          selector:
+            matchExpressions:
+            - key: mdcsec.io/profile
+              operator: In
+              values:
+              - training
+              - inference
+              - preprocess
+    validate:
+      message: privileged containers are not allowed for AI workloads
+      pattern:
+        spec:
+          =(initContainers):
+          - =(securityContext):
+              =(privileged): 'false'
+          containers:
+          - =(securityContext):
+              =(privileged): 'false'

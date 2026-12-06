@@ -1,0 +1,92 @@
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: mdcsechostpathallowlist
+spec:
+  crd:
+    spec:
+      names:
+        kind: MdcsecHostPathAllowlist
+      validation:
+        openAPIV3Schema:
+          type: object
+          properties:
+            allowedPrefixes:
+              type: array
+              items:
+                type: string
+  targets:
+  - target: admission.k8s.gatekeeper.sh
+    rego: "package mdcsechostpathallowlist\n\nviolation[{\"msg\": msg}] {\n  volume\
+      \ := input.review.object.spec.volumes[_]\n  path := volume.hostPath.path\n \
+      \ not allowed(path)\n  msg := sprintf(\"hostPath %v is not an allowed accelerator\
+      \ device path\", [path])\n}\n\nallowed(path) {\n  prefix := input.parameters.allowedPrefixes[_]\n\
+      \  startswith(path, prefix)\n}\n"
+---
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: mdcsecprivileged
+spec:
+  crd:
+    spec:
+      names:
+        kind: MdcsecPrivileged
+  targets:
+  - target: admission.k8s.gatekeeper.sh
+    rego: "package mdcsecprivileged\n\nviolation[{\"msg\": msg}] {\n  c := input_containers[_]\n\
+      \  c.securityContext.privileged\n  msg := sprintf(\"privileged container %v\
+      \ is not allowed\", [c.name])\n}\n\nviolation[{\"msg\": msg}] {\n  c := input_containers[_]\n\
+      \  not drops_all(c)\n  msg := sprintf(\"container %v must drop ALL capabilities\"\
+      , [c.name])\n}\n\ndrops_all(c) {\n  upper(c.securityContext.capabilities.drop[_])\
+      \ == \"ALL\"\n}\n\ninput_containers[c] {\n  c := input.review.object.spec.containers[_]\n\
+      }\n\ninput_containers[c] {\n  c := input.review.object.spec.initContainers[_]\n\
+      }\n"
+---
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: MdcsecHostPathAllowlist
+metadata:
+  name: mdcsec-hostpath-accelerators-only
+spec:
+  enforcementAction: deny
+  match:
+    kinds:
+    - apiGroups:
+      - ''
+      kinds:
+      - Pod
+    labelSelector:
+      matchExpressions:
+      - key: mdcsec.io/profile
+        operator: In
+        values:
+        - training
+        - inference
+        - preprocess
+  parameters:
+    allowedPrefixes:
+    - /dev/nvidia
+    - /dev/dri
+    - /dev/npu
+    - /dev/infiniband
+---
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: MdcsecPrivileged
+metadata:
+  name: mdcsec-no-privileged
+spec:
+  enforcementAction: deny
+  match:
+    kinds:
+    - apiGroups:
+      - ''
+      kinds:
+      - Pod
+    labelSelector:
+      matchExpressions:
+      - key: mdcsec.io/profile
+        operator: In
+        values:
+        - training
+        - inference
+        - preprocess

@@ -1,0 +1,33 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: mdcsec-inference-readonly-rootfs
+  annotations:
+    policies.kyverno.io/title: Inference containers use a read-only root filesystem
+    policies.kyverno.io/category: mdcsec AI container security
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/description: Inference containers must not modify their image
+      at run time (drift prevention).
+spec:
+  validationFailureAction: Enforce
+  background: true
+  rules:
+  - name: readonly-rootfs
+    match:
+      any:
+      - resources:
+          kinds:
+          - Pod
+          selector:
+            matchExpressions:
+            - key: mdcsec.io/profile
+              operator: In
+              values:
+              - inference
+    validate:
+      message: 'inference containers must set readOnlyRootFilesystem: true'
+      pattern:
+        spec:
+          containers:
+          - securityContext:
+              readOnlyRootFilesystem: true

@@ -1,0 +1,174 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mdcsec-default-deny
+  namespace: ai-workloads
+  labels:
+    app.kubernetes.io/managed-by: mdcsec
+spec:
+  podSelector: {}
+  policyTypes:
+  - Ingress
+  - Egress
+  ingress: []
+  egress: []
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mdcsec-allow-dns
+  namespace: ai-workloads
+  labels:
+    app.kubernetes.io/managed-by: mdcsec
+spec:
+  podSelector: {}
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: kube-system
+      podSelector:
+        matchLabels:
+          k8s-app: kube-dns
+    ports:
+    - protocol: UDP
+      port: 53
+    - protocol: TCP
+      port: 53
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mdcsec-training-egress
+  namespace: ai-workloads
+  labels:
+    app.kubernetes.io/managed-by: mdcsec
+spec:
+  podSelector:
+    matchLabels:
+      mdcsec.io/profile: training
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - namespaceSelector: {}
+      podSelector:
+        matchExpressions:
+        - key: mdcsec.io/role
+          operator: In
+          values:
+          - datastore
+          - model-registry
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mdcsec-training-collectives
+  namespace: ai-workloads
+  labels:
+    app.kubernetes.io/managed-by: mdcsec
+spec:
+  podSelector:
+    matchLabels:
+      mdcsec.io/profile: training
+  policyTypes:
+  - Ingress
+  - Egress
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          mdcsec.io/profile: training
+  egress:
+  - to:
+    - podSelector:
+        matchLabels:
+          mdcsec.io/profile: training
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mdcsec-inference-ingress
+  namespace: ai-workloads
+  labels:
+    app.kubernetes.io/managed-by: mdcsec
+spec:
+  podSelector:
+    matchLabels:
+      mdcsec.io/profile: inference
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - namespaceSelector: {}
+      podSelector:
+        matchExpressions:
+        - key: mdcsec.io/role
+          operator: In
+          values:
+          - gateway
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mdcsec-inference-egress
+  namespace: ai-workloads
+  labels:
+    app.kubernetes.io/managed-by: mdcsec
+spec:
+  podSelector:
+    matchLabels:
+      mdcsec.io/profile: inference
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - namespaceSelector: {}
+      podSelector:
+        matchExpressions:
+        - key: mdcsec.io/role
+          operator: In
+          values:
+          - model-registry
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mdcsec-preprocess-egress
+  namespace: ai-workloads
+  labels:
+    app.kubernetes.io/managed-by: mdcsec
+spec:
+  podSelector:
+    matchLabels:
+      mdcsec.io/profile: preprocess
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - namespaceSelector: {}
+      podSelector:
+        matchExpressions:
+        - key: mdcsec.io/role
+          operator: In
+          values:
+          - datastore
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mdcsec-quarantine
+  namespace: ai-workloads
+  labels:
+    app.kubernetes.io/managed-by: mdcsec
+spec:
+  podSelector:
+    matchLabels:
+      mdcsec.io/quarantine: 'true'
+  policyTypes:
+  - Ingress
+  - Egress
+  ingress: []
+  egress: []

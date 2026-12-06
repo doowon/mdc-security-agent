@@ -1,0 +1,35 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: mdcsec-require-gate-approval
+  annotations:
+    policies.kyverno.io/title: Require mdcsec gate approval
+    policies.kyverno.io/category: mdcsec AI container security
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/description: Pods must carry the allow decision and config
+      digest written by the mdcsec gate/admission step.
+spec:
+  validationFailureAction: Enforce
+  background: true
+  rules:
+  - name: gate-annotations
+    match:
+      any:
+      - resources:
+          kinds:
+          - Pod
+          selector:
+            matchExpressions:
+            - key: mdcsec.io/profile
+              operator: In
+              values:
+              - training
+              - inference
+              - preprocess
+    validate:
+      message: image has not passed the mdcsec pre-check / migration gate
+      pattern:
+        metadata:
+          annotations:
+            mdcsec.io/gate-decision: allow
+            mdcsec.io/config-digest: sha256:*

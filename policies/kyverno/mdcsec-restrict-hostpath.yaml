@@ -1,0 +1,42 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: mdcsec-restrict-hostpath
+  annotations:
+    policies.kyverno.io/title: Restrict hostPath to accelerator devices
+    policies.kyverno.io/category: mdcsec AI container security
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/description: hostPath volumes are only allowed for accelerator
+      device nodes.
+spec:
+  validationFailureAction: Enforce
+  background: true
+  rules:
+  - name: device-paths-only
+    match:
+      any:
+      - resources:
+          kinds:
+          - Pod
+          selector:
+            matchExpressions:
+            - key: mdcsec.io/profile
+              operator: In
+              values:
+              - training
+              - inference
+              - preprocess
+    validate:
+      message: hostPath volumes are limited to accelerator device paths
+      foreach:
+      - list: request.object.spec.volumes[?hostPath]
+        deny:
+          conditions:
+            all:
+            - key: '{{ element.hostPath.path }}'
+              operator: AnyNotIn
+              value:
+              - /dev/nvidia*
+              - /dev/dri*
+              - /dev/npu*
+              - /dev/infiniband*
