@@ -1,0 +1,16 @@
+# Inter-MDC IPSec topology: hub-and-spoke through the management MDC, plus direct
+# tunnels between MDCs that exchange heavy traffic (e.g. model migration).
+hub: mdc-a
+trust_domain: mdc.project
+sites:
+  mdc-a:
+    gateway: 192.0.2.1
+    subnets: [10.1.0.0/16]
+  mdc-b:
+    gateway: 192.0.2.2
+    subnets: [10.2.0.0/16]
+  mdc-c:
+    gateway: 192.0.2.3
+    subnets: [10.3.0.0/16]
+direct_tunnels:
+  - [mdc-b, mdc-c]

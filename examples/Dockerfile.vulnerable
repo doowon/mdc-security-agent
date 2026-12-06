@@ -1,0 +1,11 @@
+# Deliberately insecure Dockerfile used by `mdcsec patch` examples and tests.
+FROM python:3.11-slim
+ARG HF_TOKEN=replace-me-not-a-real-token
+ENV DB_PASSWORD=change-this-password \
+    APP_PORT=8080
+WORKDIR /app
+COPY requirements.txt .env ./
+COPY id_rsa /root/.ssh/id_rsa
+RUN pip install -r requirements.txt
+COPY . .
+CMD ["python", "serve.py"]

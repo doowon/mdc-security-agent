@@ -1,0 +1,21 @@
+# Configuration for running every component on one workstation (no TLS).
+resource:
+  mdc_id: mdc-a
+  cluster_id: dev
+  node_id: laptop
+agent:
+  id: mdc-a.dev.laptop
+  controller_url: http://127.0.0.1:9443
+  buffer_path: ./out/agent-outbox.db
+  collectors: [procfs]
+  dry_run: true
+controller:
+  listen: 127.0.0.1:9443
+  buffer_path: ./out/controller-outbox.db
+  policy_dir: ./out/policy
+manager:
+  url: http://127.0.0.1:8443
+  db_path: ./out/manager.db
+  sink: {type: ndjson, path: ./out/events.ndjson}
+dataset:
+  db_path: ./out/vulndb.sqlite
